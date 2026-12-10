@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Announcements | CricketRack</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="error-handler.js"></script>
+</head>
+<body>
+    <div class="bg-stadium"></div>
+    <div class="bg-overlay"></div>
+    <div class="dashboard-container">
+        <aside class="sidebar glass">
+            <div class="logo" style="padding: 0 1.5rem; margin-bottom: 2.5rem;"><i class="fas fa-baseball-bat-ball"></i> Cricket<span>Rack</span></div>
+            <ul class="sidebar-menu">
+                <li><a href="admin-dashboard.html"><i class="fas fa-chart-pie"></i> Overview</a></li>
+                <li><a href="admin-players.html"><i class="fas fa-users-gear"></i> Manage Academy</a></li>
+                <li><a href="admin-announcements.html" class="active"><i class="fas fa-bullhorn"></i> Announcements</a></li>
+                                                <li><a href="admin-fixed.html"><i class="fas fa-indian-rupee-sign"></i> Revenue</a></li>
+                <li><a href="admin-feedback.html"><i class="fas fa-comments"></i> Feedback</a></li>
+
+
+            </ul>
+            <div class="profile-badge">
+                <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(59,130,246,0.15); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); font-size: 0.85rem;">A</div>
+                <div style="flex: 1;"><div style="font-weight: 700; color: white; font-size: 0.85rem;">Admin</div><div style="font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Administrator</div></div>
+                <a href="#" onclick="logout()" style="color: var(--text-dim);"><i class="fas fa-right-from-bracket"></i></a>
+            </div>
+        </aside>
+        <main class="main-content">
+            <header style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1 style="font-size: 2rem;">Academy Broadcasts</h1>
+                    <p style="color: var(--text-dim); font-size: 0.88rem;">Send official notices to students and coaches.</p>
+                </div>
+                <button class="btn btn-primary" style="font-size: 0.82rem;" onclick="document.getElementById('annModal').classList.add('active')">
+                    <i class="fas fa-plus"></i> New Announcement
+                </button>
+            </header>
+            <section class="glass" style="padding: 2rem;">
+                <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;">All Announcements</h2>
+                <div class="table-container">
+                    <table>
+                        <thead><tr><th>Date</th><th>Title</th><th>Target</th><th>Content</th></tr></thead>
+                        <tbody id="annTable"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    <!-- Modal -->
+    <div id="annModal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;">Create Broadcast</h2>
+            <form id="annForm">
+                <div class="form-group"><label>Title</label><input type="text" id="annTitle" required placeholder="Announcement title"></div>
+                <div class="form-group"><label>Target Audience</label>
+                    <select id="annTarget" required><option value="all">Everyone</option><option value="student">Students Only</option><option value="coach">Coaches Only</option></select>
+                </div>
+                <div class="form-group"><label>Content</label><textarea id="annContent" required placeholder="Message..." style="height: 80px;"></textarea></div>
+                <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">Publish</button>
+                    <button type="button" class="btn btn-outline" style="flex: 1;" onclick="document.getElementById('annModal').classList.remove('active')">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+const API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        const token = localStorage.getItem('token');
+        if (!user || user.role !== 'admin') window.location.href = 'login.html';
+
+        async function loadAnnouncements() {
+            try {
+                const res = await fetch(`${API_BASE}/api/announcements`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                document.getElementById('annTable').innerHTML = data.length === 0 
+                    ? '<tr><td colspan="4" style="text-align:center;color:var(--text-dim);padding:2rem;">No announcements yet.</td></tr>'
+                    : data.map(a => `<tr>
+                        <td>${new Date(a.createdAt).toLocaleDateString()}</td>
+                        <td style="color: white; font-weight: 600;">${a.title}</td>
+                        <td><span class="badge badge-info">${a.targetRole}</span></td>
+                        <td style="color: var(--text-dim); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${a.content}</td>
+                    </tr>`).join('');
+            } catch (err) { console.error(err); }
+        }
+
+        document.getElementById('annForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const res = await fetch(`${API_BASE}/api/announcements`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ title: document.getElementById('annTitle').value, targetRole: document.getElementById('annTarget').value, content: document.getElementById('annContent').value })
+            });
+            if (res.ok) { alert('Published!'); document.getElementById('annModal').classList.remove('active'); document.getElementById('annForm').reset(); loadAnnouncements(); }
+            else { const err = await res.json(); alert(err.message); }
+        };
+
+        document.getElementById('annModal').addEventListener('click', (e) => { if (e.target.id === 'annModal') e.target.classList.remove('active'); });
+        function logout() { localStorage.removeItem('token'); localStorage.removeItem('user'); window.location.href = 'login.html'; }
+        loadAnnouncements();
+    </script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance | CricketRack</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="error-handler.js"></script>
+</head>
+<body>
+    <div class="bg-stadium"></div>
+    <div class="bg-overlay"></div>
+    <div class="dashboard-container">
+        <aside class="sidebar glass" id="sidebarNav"></aside>
+        <main class="main-content">
+            <header style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1 style="font-size: 2rem;">Attendance Records</h1>
+                    <p style="color: var(--text-dim); font-size: 0.88rem;">View session attendance history.</p>
+                </div>
+                <button id="markAttBtn" class="btn btn-primary" style="display: none; font-size: 0.82rem;" onclick="document.getElementById('attModal').classList.add('active')">
+                    <i class="fas fa-check-double"></i> Mark Attendance
+                </button>
+            </header>
+            <section class="glass" style="padding: 2rem;">
+                <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;">All Records</h2>
+                <div class="table-container">
+                    <table>
+                        <thead><tr><th>Date</th><th>Student</th><th>Status</th><th>Session Type</th><th>Coach</th></tr></thead>
+                        <tbody id="attTable"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    <!-- Modal for coaches -->
+    <div id="attModal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;">Mark Attendance</h2>
+            <form id="attForm">
+                <div class="form-group"><label>Student</label><select id="attStudent" required><option value="">Select...</option></select></div>
+                <div class="form-row">
+                    <div class="form-group"><label>Status</label>
+                        <select id="attStatus" required><option value="Present">Present</option><option value="Absent">Absent</option><option value="Late">Late</option><option value="Excused">Excused</option></select>
+                    </div>
+                    <div class="form-group"><label>Session Type</label>
+                        <select id="attCategory" disabled required><option value="No Booking">No Booking</option></select>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">Save</button>
+                    <button type="button" class="btn btn-outline" style="flex: 1;" onclick="document.getElementById('attModal').classList.remove('active')">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+const API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        const token = localStorage.getItem('token');
+        if (!user) window.location.href = 'login.html';
+
+        function buildSidebar() {
+            const sb = document.getElementById('sidebarNav');
+            let menu = '';
+            if (user.role === 'coach') {
+                menu = `<li><a href="coach-dashboard.html"><i class="fas fa-th-large"></i> Overview</a></li>
+                    <li><a href="player-attendance.html" class="active"><i class="fas fa-calendar-check"></i> Attendance</a></li>
+                    <li><a href="player-performance.html"><i class="fas fa-chart-line"></i> Performance</a></li>`;
+                document.getElementById('markAttBtn').style.display = 'inline-flex';
+            } else {
+                menu = `<li><a href="player-dashboard.html"><i class="fas fa-th-large"></i> Overview</a></li>
+                    <li><a href="player-bookings.html"><i class="fas fa-calendar-alt"></i> Bookings and Sessions</a></li>
+                    <li><a href="player-attendance.html" class="active"><i class="fas fa-calendar-check"></i> Attendance</a></li>
+                    <li><a href="player-performance.html"><i class="fas fa-chart-line"></i> My Stats</a></li>
+                    <li><a href="player-payments.html"><i class="fas fa-indian-rupee-sign"></i> Payments</a></li>
+                <li><a href="player-feedback.html"><i class="fas fa-comment-dots"></i> Feedback</a></li>`;
+            }
+            sb.innerHTML = `<div class="logo" style="padding: 0 1.5rem; margin-bottom: 2.5rem;"><i class="fas fa-baseball-bat-ball"></i> Cricket<span>Rack</span></div>
+                <ul class="sidebar-menu">${menu}</ul>
+                <div class="profile-badge">
+                    <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(59,130,246,0.15); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); font-size: 0.85rem;">${user.fullName[0]}</div>
+                    <div style="flex: 1;"><div style="font-weight: 700; color: white; font-size: 0.85rem;">${user.fullName}</div><div style="font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">${user.role}</div></div>
+                    <a href="#" onclick="logout()" style="color: var(--text-dim);"><i class="fas fa-right-from-bracket"></i></a>
+                </div>`;
+        }
+
+        async function loadAttendance() {
+            try {
+                const res = await fetch(`${API_BASE}/api/attendance`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                document.getElementById('attTable').innerHTML = data.length === 0
+                    ? '<tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:2rem;">No attendance records yet.</td></tr>'
+                    : data.map(a => `<tr>
+                        <td>${new Date(a.date).toLocaleDateString()}</td>
+                        <td style="color: white; font-weight: 600;">${a.userId?.fullName || 'N/A'}</td>
+                        <td><span class="badge ${a.status === 'Present' ? 'badge-success' : (a.status === 'Absent' ? 'badge-danger' : 'badge-warning')}">${a.status}</span></td>
+                        <td>${a.sessionType || 'Session'}</td>
+                        <td>${a.coachId?.fullName || 'Staff'}</td>
+                    </tr>`).join('');
+            } catch (err) { console.error(err); }
+        }
+
+        let studentBookings = [];
+
+        async function loadStudents() {
+            if (user.role !== 'coach') return;
+            
+            try {
+                const [usersRes, bookingsRes] = await Promise.all([
+                    fetch(`${API_BASE}/api/users`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch(`${API_BASE}/api/bookings`, { headers: { 'Authorization': `Bearer ${token}` } })
+                ]);
+                
+                const users = await usersRes.json();
+                const allBookings = await bookingsRes.json();
+                studentBookings = allBookings.filter(b => b.userId && b.status !== 'Cancelled');
+                
+                const sel = document.getElementById('attStudent');
+                users.forEach(s => { const o = document.createElement('option'); o.value = s._id; o.textContent = s.fullName; sel.appendChild(o); });
+                
+                sel.addEventListener('change', () => {
+                    const studentId = sel.value;
+                    const playerBooking = studentBookings.find(b => (b.userId._id || b.userId) === studentId);
+                    const attCategory = document.getElementById('attCategory');
+                    
+                    if (playerBooking) {
+                        attCategory.innerHTML = `<option value="${playerBooking.sessionType}" selected>${playerBooking.sessionType}</option>`;
+                    } else {
+                        attCategory.innerHTML = `<option value="Regular Practice" selected>Regular Practice</option>`;
+                    }
+                    attCategory.disabled = true; // No options to choose
+                });
+            } catch (err) {
+                console.error("Failed to load students and bookings", err);
+            }
+        }
+
+        document.getElementById('attForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const res = await fetch(`${API_BASE}/api/attendance`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ userId: document.getElementById('attStudent').value, status: document.getElementById('attStatus').value, sessionType: document.getElementById('attCategory').value, date: new Date() })
+            });
+            if (res.ok) { alert('Attendance recorded!'); document.getElementById('attModal').classList.remove('active'); loadAttendance(); }
+            else { const err = await res.json(); alert(err.message); }
+        };
+
+        document.getElementById('attModal').addEventListener('click', (e) => { if (e.target.id === 'attModal') e.target.classList.remove('active'); });
+        function logout() { localStorage.removeItem('token'); localStorage.removeItem('user'); window.location.href = 'login.html'; }
+        buildSidebar(); loadAttendance(); loadStudents();
+    </script>
+</body>
+</html>

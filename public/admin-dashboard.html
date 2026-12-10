@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | CricketRack</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="error-handler.js"></script>
+</head>
+<body>
+    <div class="bg-stadium"></div>
+    <div class="bg-overlay"></div>
+
+    <div class="dashboard-container">
+        <aside class="sidebar glass">
+            <div class="logo" style="padding: 0 1.5rem; margin-bottom: 2.5rem;">
+                <i class="fas fa-baseball-bat-ball"></i> Cricket<span>Rack</span>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="admin-dashboard.html" class="active"><i class="fas fa-chart-pie"></i> Overview</a></li>
+                <li><a href="admin-players.html"><i class="fas fa-users-gear"></i> Manage Academy</a></li>
+                <li><a href="admin-announcements.html"><i class="fas fa-bullhorn"></i> Announcements</a></li>
+                                <li><a href="admin-fixed.html"><i class="fas fa-indian-rupee-sign"></i> Revenue</a></li>
+                <li><a href="admin-feedback.html"><i class="fas fa-comments"></i> Feedback</a></li>
+
+            </ul>
+            <div class="profile-badge">
+                <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(59,130,246,0.15); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); font-size: 0.85rem;" id="adminAvatar">A</div>
+                <div style="flex: 1;">
+                    <div id="adminName" style="font-weight: 700; color: white; font-size: 0.85rem;">Admin</div>
+                    <div style="font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Administrator</div>
+                </div>
+                <a href="#" onclick="logout()" style="color: var(--text-dim);"><i class="fas fa-right-from-bracket"></i></a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header style="margin-bottom: 2rem;">
+                <h1 style="font-size: 2rem;">Academy Command Center</h1>
+                <p style="color: var(--text-dim); font-size: 0.88rem;">Complete oversight of your academy operations.</p>
+            </header>
+
+            <div class="stats-grid">
+                <div class="stat-card glass">
+                    <h3><i class="fas fa-graduation-cap" style="color: var(--primary); margin-right: 0.5rem;"></i>Students</h3>
+                    <div class="value" id="studentCount">0</div>
+                </div>
+                <div class="stat-card glass">
+                    <h3><i class="fas fa-whistle" style="color: var(--secondary); margin-right: 0.5rem;"></i>Coaches</h3>
+                    <div class="value" id="coachCount">0</div>
+                </div>
+                <div class="stat-card glass">
+                    <h3><i class="fas fa-user-md" style="color: #10b981; margin-right: 0.5rem;"></i>Physios</h3>
+                    <div class="value" id="physioCount">0</div>
+                </div>
+                <div class="stat-card glass">
+                    <h3><i class="fas fa-indian-rupee-sign" style="color: var(--success); margin-right: 0.5rem;"></i>Revenue</h3>
+                    <div class="value" id="revenueCount">₹0</div>
+                </div>
+                <div class="stat-card glass">
+                    <h3><i class="fas fa-clock" style="color: var(--warning); margin-right: 0.5rem;"></i>Pending Dues</h3>
+                    <div class="value" id="pendingDues">0</div>
+                </div>
+            </div>
+
+            <!-- Add Coach Section -->
+            <section class="glass" style="padding: 2rem; margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2 style="font-size: 1.3rem;">Add New Coach</h2>
+                </div>
+                <form id="addCoachForm" style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 1rem; align-items: end;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Full Name</label>
+                        <input type="text" id="coachName" placeholder="Coach name" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Email</label>
+                        <input type="email" id="coachEmail" placeholder="coach@email.com" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Password</label>
+                        <input type="password" id="coachPassword" placeholder="Min 6 chars" required minlength="6">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="padding: 0.85rem 1.5rem; height: fit-content;">
+                        <i class="fas fa-plus"></i> Add Coach
+                    </button>
+                </form>
+            </section>
+
+            <!-- Add Physio Section -->
+            <section class="glass" style="padding: 2rem; margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2 style="font-size: 1.3rem;">Add New Physio</h2>
+                </div>
+                <form id="addPhysioForm" style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 1rem; align-items: end;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Full Name</label>
+                        <input type="text" id="physioName" placeholder="Physio name" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Email</label>
+                        <input type="email" id="physioEmail" placeholder="physio@email.com" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Password</label>
+                        <input type="password" id="physioPassword" placeholder="Min 6 chars" required minlength="6">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="padding: 0.85rem 1.5rem; height: fit-content;">
+                        <i class="fas fa-plus"></i> Add Physio
+                    </button>
+                </form>
+            </section>
+
+            <!-- Assign Coaches Section -->
+            <section class="glass" style="padding: 2rem;">
+                <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;">Assign Coaches to Students</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Current Coach</th>
+                                <th>Assign Coach</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userTable"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+const API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        const token = localStorage.getItem('token');
+        if (!user || user.role !== 'admin') window.location.href = 'login.html';
+        
+        document.getElementById('adminName').textContent = user.fullName;
+        document.getElementById('adminAvatar').textContent = user.fullName[0];
+
+        async function loadAdminData() {
+            try {
+                const statsRes = await fetch(`${API_BASE}/api/dashboard/stats`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const stats = await statsRes.json();
+                document.getElementById('studentCount').textContent = stats.totalStudents || 0;
+                document.getElementById('coachCount').textContent = stats.totalCoaches || 0;
+                document.getElementById('revenueCount').textContent = `₹${(stats.totalRevenue || 0).toLocaleString()}`;
+                document.getElementById('pendingDues').textContent = stats.pendingPayments || 0;
+
+                const usersRes = await fetch(`${API_BASE}/api/users`, { 
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const allUsers = await usersRes.json();
+                const coaches = allUsers.filter(u => u.role === 'coach');
+                const students = allUsers.filter(u => u.role === 'student');
+                const physios = allUsers.filter(u => u.role === 'physio');
+                document.getElementById('physioCount').textContent = physios.length || 0;
+
+                const table = document.getElementById('userTable');
+                if (students.length === 0) {
+                    table.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-dim); padding: 2rem;">No students enrolled yet.</td></tr>';
+                    return;
+                }
+                table.innerHTML = students.map(s => `
+                    <tr>
+                        <td style="color: white; font-weight: 600;">${s.fullName}</td>
+                        <td><span class="badge ${s.assignedCoach ? 'badge-info' : 'badge-warning'}">${s.assignedCoach?.fullName || 'Unassigned'}</span></td>
+                        <td>
+                            <select id="coachSelect_${s._id}" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.82rem;">
+                                <option value="">Select Coach</option>
+                                ${coaches.map(c => `<option value="${c._id}" ${s.assignedCoach?._id === c._id ? 'selected' : ''}>${c.fullName}</option>`).join('')}
+                            </select>
+                        </td>
+                        <td>
+                            <button onclick="assignCoach('${s._id}')" class="btn btn-primary" style="padding: 0.4rem 1rem; font-size: 0.78rem;">Assign</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                console.error('Failed to load admin data', err);
+            }
+        }
+
+        // Add Coach
+        document.getElementById('addCoachForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const data = {
+                fullName: document.getElementById('coachName').value,
+                email: document.getElementById('coachEmail').value,
+                password: document.getElementById('coachPassword').value
+            };
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/create-coach`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                if (res.ok) {
+                    alert('Coach account created successfully!');
+                    document.getElementById('addCoachForm').reset();
+                    loadAdminData();
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            } catch (err) { alert('Connection error.'); }
+        };
+
+        // Add Physio
+        document.getElementById('addPhysioForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const data = {
+                fullName: document.getElementById('physioName').value,
+                email: document.getElementById('physioEmail').value,
+                password: document.getElementById('physioPassword').value
+            };
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/create-physio`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                if (res.ok) {
+                    alert('Physio account created successfully!');
+                    document.getElementById('addPhysioForm').reset();
+                    loadAdminData();
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            } catch (err) { alert('Connection error.'); }
+        };
+
+        async function assignCoach(studentId) {
+            const coachId = document.getElementById(`coachSelect_${studentId}`).value;
+            if (!coachId) return alert('Please select a coach.');
+            try {
+                const res = await fetch(`${API_BASE}/api/users/${studentId}/assign-coach`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ coachId })
+                });
+                if (res.ok) { alert('Coach assigned!'); loadAdminData(); }
+                else { const err = await res.json(); alert('Error: ' + err.message); }
+            } catch (err) { alert('Connection error.'); }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+
+        loadAdminData();
+    </script>
+</body>
+</html>

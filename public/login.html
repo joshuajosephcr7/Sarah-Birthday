@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academy Access | CricketRack</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600&family=Syncopate:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .role-selector { display: flex; gap: 1rem; margin-bottom: 2rem; justify-content: space-between; }
+        .role-btn {
+            flex: 1; padding: 1rem; border-radius: 12px; border: 1px solid var(--border);
+            background: rgba(255,255,255,0.03); color: var(--text-dim); cursor: pointer;
+            transition: all 0.3s; text-align: center;
+        }
+        .role-btn i { font-size: 1.5rem; display: block; margin-bottom: 0.5rem; opacity: 0.6; }
+        .role-btn span { font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; }
+        .role-btn:hover { border-color: var(--primary); background: rgba(59,130,246,0.05); color: white; }
+        .role-btn.active { border-color: var(--primary); background: rgba(59,130,246,0.1); color: white; box-shadow: 0 0 20px rgba(59,130,246,0.2); }
+        .role-btn.active i { opacity: 1; color: var(--primary); }
+    </style>
+    <script src="error-handler.js"></script>
+</head>
+<body>
+    <div class="bg-stadium"></div>
+    <div class="bg-overlay"></div>
+    <div id="toastContainer" class="toast-container"></div>
+
+    <div class="auth-page">
+        <div class="auth-card glass">
+            <div style="text-align: center; margin-bottom: 2.5rem;">
+                <a href="index.html" class="logo" style="justify-content: center; margin-bottom: 1.5rem;">
+                    <i class="fas fa-baseball-bat-ball"></i> Cricket<span>Rack</span>
+                </a>
+                <h1 style="font-size: 1.8rem; margin-bottom: 0.5rem;">Academy Gateway</h1>
+                <p style="color: var(--text-dim); font-size: 0.88rem;">Select your role to access the control center.</p>
+            </div>
+
+            <div class="role-selector">
+                <button class="role-btn" onclick="selectRole('student')" data-role="student">
+                    <i class="fas fa-user-graduate"></i>
+                    <span>Student</span>
+                </button>
+                <button class="role-btn" onclick="selectRole('coach')" data-role="coach">
+                    <i class="fas fa-whistle"></i>
+                    <span>Coach</span>
+                </button>
+                <button class="role-btn" onclick="selectRole('physio')" data-role="physio">
+                    <i class="fas fa-user-md"></i>
+                    <span>Physio</span>
+                </button>
+                <button class="role-btn" onclick="selectRole('admin')" data-role="admin">
+                    <i class="fas fa-user-shield"></i>
+                    <span>Admin</span>
+                </button>
+            </div>
+
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="email" required placeholder="name@cricketrack.com">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="password-container">
+                        <input type="password" id="password" required placeholder="••••••••">
+                        <i class="fas fa-eye toggle-password" onclick="togglePassword('password', this)"></i>
+                    </div>
+                </div>
+                
+                <button type="submit" id="loginBtn" class="btn btn-primary" style="width: 100%; padding: 1rem;" disabled>
+                    Select a Role Above
+                </button>
+
+                <p style="text-align: center; margin-top: 1.5rem; font-size: 0.82rem; color: var(--text-dim);">
+                    New student? <a href="register.html" style="color: var(--primary); font-weight: 700; text-decoration: none;">Enroll Now</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
+        let selectedRole = null;
+
+        function togglePassword(inputId, icon) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            const icons = { success: 'check-circle', error: 'exclamation-circle', info: 'info-circle', warning: 'exclamation-triangle' };
+            toast.innerHTML = `<i class="fas fa-${icons[type]}"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.add('hiding'); setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        function selectRole(role) {
+            selectedRole = role;
+            document.querySelectorAll('.role-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`[data-role="${role}"]`).classList.add('active');
+            
+            const loginBtn = document.getElementById('loginBtn');
+            loginBtn.disabled = false;
+            const labels = { student: 'Login as Student', coach: 'Login as Coach', admin: 'Login as Admin', physio: 'Login as Physio' };
+            loginBtn.innerHTML = `${labels[role]} <i class="fas fa-arrow-right" style="margin-left: 0.5rem; font-size: 0.75rem;"></i>`;
+        }
+
+        document.getElementById('loginForm').onsubmit = async (e) => {
+            e.preventDefault();
+            if (!selectedRole) return showToast('Please select a role first.', 'warning');
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/api/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    if (result.user.role !== selectedRole) {
+                        showToast(`Access Denied: This account is a ${result.user.role}.`, 'error');
+                        return;
+                    }
+                    localStorage.setItem('token', result.token);
+                    localStorage.setItem('user', JSON.stringify(result.user));
+                    showToast('Login successful! Redirecting...', 'success');
+                    
+                    setTimeout(() => {
+                        window.location.href = result.user.role === 'admin' ? 'admin-dashboard.html' : 
+                                             (result.user.role === 'coach' ? 'coach-dashboard.html' : 
+                                             (result.user.role === 'physio' ? 'physio-dashboard.html' : 'player-dashboard.html'));
+                    }, 1000);
+                } else {
+                    showToast(result.message || 'Login failed. Check credentials.', 'error');
+                }
+            } catch (err) {
+                showToast('Connection error. Is the server running?', 'error');
+            }
+        };
+    </script>
+</body>
+</html>

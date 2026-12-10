@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard | CricketRack</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="error-handler.js"></script>
+</head>
+<body>
+    <div class="bg-stadium"></div>
+    <div class="bg-overlay"></div>
+
+    <div class="dashboard-container">
+        <aside class="sidebar glass">
+            <div class="logo" style="padding: 0 1.5rem; margin-bottom: 2.5rem;">
+                <i class="fas fa-baseball-bat-ball"></i> Cricket<span>Rack</span>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="player-dashboard.html" class="active"><i class="fas fa-th-large"></i> Overview</a></li>
+                <li><a href="player-bookings.html"><i class="fas fa-calendar-alt"></i> Bookings and Sessions</a></li>
+                <li><a href="player-attendance.html"><i class="fas fa-calendar-check"></i> Attendance</a></li>
+                <li><a href="player-performance.html"><i class="fas fa-chart-line"></i> My Stats</a></li>
+                <li><a href="player-payments.html"><i class="fas fa-indian-rupee-sign"></i> Payments</a></li>
+                <li><a href="player-feedback.html"><i class="fas fa-comment-dots"></i> Feedback</a></li>
+            </ul>
+            <div class="profile-badge">
+                <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(59,130,246,0.15); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); font-size: 0.85rem;" id="playerAvatar">S</div>
+                <div style="flex: 1;">
+                    <div id="playerName" style="font-weight: 700; color: white; font-size: 0.85rem;">Student</div>
+                    <div style="font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Student</div>
+                </div>
+                <a href="#" onclick="logout()" style="color: var(--text-dim);"><i class="fas fa-right-from-bracket"></i></a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header style="margin-bottom: 2rem;">
+                <h1 style="font-size: 2rem;">Welcome, <span id="welcomeName" style="color: var(--primary);">Student</span>!</h1>
+                <p style="color: var(--text-dim); font-size: 0.88rem;">Track your progress, book sessions, and manage your academy life.</p>
+            </header>
+
+            <div class="stats-grid">
+                <div class="stat-card glass">
+                    <h3><i class="fas fa-calendar" style="color: var(--primary); margin-right: 0.5rem;"></i>My Bookings</h3>
+                    <div class="value" id="bookingCount">0</div>
+                </div>
+                <div class="stat-card glass">
+                    <h3><i class="fas fa-check-circle" style="color: var(--success); margin-right: 0.5rem;"></i>Attendance</h3>
+                    <div class="value" id="attendanceCount">0</div>
+                </div>
+                <div class="stat-card glass">
+                    <h3><i class="fas fa-exclamation-triangle" style="color: var(--warning); margin-right: 0.5rem;"></i>Unpaid Fees</h3>
+                    <div class="value" id="unpaidFees">0</div>
+                </div>
+                <div class="stat-card glass">
+                    <h3><i class="fas fa-chart-bar" style="color: var(--accent); margin-right: 0.5rem;"></i>Assessments</h3>
+                    <div class="value" id="perfCount">0</div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                <!-- Fee Reminders -->
+                <section class="glass" style="padding: 1.75rem;">
+                    <h2 style="margin-bottom: 1.25rem; font-size: 1.15rem;"><i class="fas fa-bell" style="color: var(--warning); margin-right: 0.5rem;"></i> Fee Reminders</h2>
+                    <div id="feeReminders" style="color: var(--text-dim); font-size: 0.88rem;">
+                        <p>No pending payments. You're all clear!</p>
+                    </div>
+                </section>
+
+                <!-- Upcoming Schedule -->
+                <section class="glass" style="padding: 1.75rem;">
+                    <h2 style="margin-bottom: 1.25rem; font-size: 1.15rem;"><i class="fas fa-clock" style="color: var(--primary); margin-right: 0.5rem;"></i> Upcoming Schedule</h2>
+                    <div id="upcomingSchedule" style="color: var(--text-dim); font-size: 0.88rem;">
+                        <p>No upcoming sessions. Book one now!</p>
+                    </div>
+                </section>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                <!-- Latest Feedback -->
+                <section class="glass" style="padding: 1.75rem;">
+                    <h2 style="margin-bottom: 1.25rem; font-size: 1.15rem;"><i class="fas fa-star" style="color: var(--secondary); margin-right: 0.5rem;"></i> Latest Coach Feedback</h2>
+                    <div id="latestFeedback" style="color: var(--text-dim); font-size: 0.88rem;">
+                        <p>No feedback yet. Keep practicing!</p>
+                    </div>
+                </section>
+
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+const API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        const token = localStorage.getItem('token');
+
+        if (!user || user.role !== 'student') window.location.href = 'login.html';
+        document.getElementById('playerName').textContent = user.fullName;
+        document.getElementById('playerAvatar').textContent = user.fullName[0];
+        document.getElementById('welcomeName').textContent = user.fullName.split(' ')[0];
+
+        async function loadDashboard() {
+            try {
+                // Stats
+                const statsRes = await fetch(`${API_BASE}/api/dashboard/stats`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const stats = await statsRes.json();
+                document.getElementById('bookingCount').textContent = stats.myBookings || 0;
+                document.getElementById('attendanceCount').textContent = stats.myAttendance || 0;
+                document.getElementById('unpaidFees').textContent = stats.unpaidFees || 0;
+                document.getElementById('perfCount').textContent = stats.myPerformances || 0;
+
+                // Schedule + fee reminders
+                const schedRes = await fetch(`${API_BASE}/api/schedule`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const schedule = await schedRes.json();
+
+                // Show upcoming bookings
+                if (schedule.bookings && schedule.bookings.length > 0) {
+                    document.getElementById('upcomingSchedule').innerHTML = schedule.bookings.slice(0, 3).map(b => `
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid var(--border);">
+                            <div>
+                                <span style="color: white; font-weight: 600;">${b.sessionType}</span>
+                                <span style="color: var(--text-dim); margin-left: 0.5rem;">${b.timeSlot}</span>
+                            </div>
+                            <span class="badge badge-info">${new Date(b.date).toLocaleDateString()}</span>
+                        </div>
+                    `).join('');
+                }
+
+                // Show fee reminders
+                if (schedule.pendingPayments && schedule.pendingPayments.length > 0) {
+                    document.getElementById('feeReminders').innerHTML = schedule.pendingPayments.map(p => `
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid var(--border);">
+                            <div>
+                                <span style="color: white; font-weight: 600;">${p.category}</span>
+                                <span style="color: var(--warning); font-weight: 700; margin-left: 0.5rem;">₹${p.amount}</span>
+                            </div>
+                            <span class="badge badge-warning">Due ${p.dueDate ? new Date(p.dueDate).toLocaleDateString() : 'Soon'}</span>
+                        </div>
+                    `).join('') + `<a href="player-payments.html" style="color: var(--primary); font-size: 0.82rem; font-weight: 600; display: inline-block; margin-top: 0.75rem;">Pay Now →</a>`;
+                }
+
+                // Latest feedback
+                const perfRes = await fetch(`${API_BASE}/api/performance`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const perfs = await perfRes.json();
+                if (perfs && perfs.length > 0) {
+                    const latest = perfs[0];
+                    document.getElementById('latestFeedback').innerHTML = `
+                        <div style="margin-bottom: 0.5rem;">
+                            <span class="badge badge-info" style="margin-right: 0.5rem;">${latest.category}</span>
+                            <span style="font-size: 0.78rem; color: var(--text-dim);">${new Date(latest.date).toLocaleDateString()}</span>
+                        </div>
+                        <p style="color: white; font-weight: 500;">"${latest.coachFeedback || latest.notes || 'Good progress, keep going!'}"</p>
+                    `;
+                }
+            } catch (err) {
+                console.error('Dashboard load failed', err);
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>

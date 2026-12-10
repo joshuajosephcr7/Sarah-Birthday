@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Academy | CricketRack</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="error-handler.js"></script>
+</head>
+<body>
+    <div class="bg-stadium"></div>
+    <div class="bg-overlay"></div>
+
+    <div class="dashboard-container">
+        <aside class="sidebar glass">
+            <div class="logo" style="padding: 0 1.5rem; margin-bottom: 2.5rem;">
+                <i class="fas fa-baseball-bat-ball"></i> Cricket<span>Rack</span>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="admin-dashboard.html"><i class="fas fa-chart-pie"></i> Overview</a></li>
+                <li><a href="admin-players.html" class="active"><i class="fas fa-users-gear"></i> Manage Academy</a></li>
+                <li><a href="admin-announcements.html"><i class="fas fa-bullhorn"></i> Announcements</a></li>
+                                                <li><a href="admin-fixed.html"><i class="fas fa-indian-rupee-sign"></i> Revenue</a></li>
+                <li><a href="admin-feedback.html"><i class="fas fa-comments"></i> Feedback</a></li>
+
+
+            </ul>
+            <div class="profile-badge">
+                <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(59,130,246,0.15); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); font-size: 0.85rem;">A</div>
+                <div style="flex: 1;">
+                    <div style="font-weight: 700; color: white; font-size: 0.85rem;">Admin</div>
+                    <div style="font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Administrator</div>
+                </div>
+                <a href="#" onclick="logout()" style="color: var(--text-dim);"><i class="fas fa-right-from-bracket"></i></a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header style="margin-bottom: 2rem;">
+                <h1 style="font-size: 2rem;">Academy Roster</h1>
+                <p style="color: var(--text-dim); font-size: 0.88rem;">View and manage all coaches and students.</p>
+            </header>
+
+            <!-- Coaches Section -->
+            <section class="glass" style="padding: 2rem; margin-bottom: 1.5rem;">
+                <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;"><i class="fas fa-whistle" style="color: var(--secondary); margin-right: 0.5rem;"></i> Coaches</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Students Assigned</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="coachTable"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Students Section -->
+            <section class="glass" style="padding: 2rem;">
+                <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;"><i class="fas fa-graduation-cap" style="color: var(--primary); margin-right: 0.5rem;"></i> Students</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Specialization</th>
+                                <th>Level</th>
+                                <th>Coach</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentTable"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+const API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        const token = localStorage.getItem('token');
+        if (!user || user.role !== 'admin') window.location.href = 'login.html';
+
+        async function loadUsers() {
+            try {
+                const res = await fetch(`${API_BASE}/api/users`, { 
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const users = await res.json();
+                const coaches = users.filter(u => u.role === 'coach');
+                const students = users.filter(u => u.role === 'student');
+
+                // Count students per coach
+                const coachStudentCount = {};
+                students.forEach(s => {
+                    if (s.assignedCoach?._id) {
+                        coachStudentCount[s.assignedCoach._id] = (coachStudentCount[s.assignedCoach._id] || 0) + 1;
+                    }
+                });
+
+                document.getElementById('coachTable').innerHTML = coaches.length === 0 
+                    ? '<tr><td colspan="5" style="text-align: center; color: var(--text-dim); padding: 1.5rem;">No coaches yet. Add one from the Overview page.</td></tr>'
+                    : coaches.map(c => `
+                    <tr>
+                        <td style="color: white; font-weight: 600;">${c.fullName}</td>
+                        <td style="font-size: 0.85rem;">${c.email}</td>
+                        <td><span class="badge badge-info">${coachStudentCount[c._id] || 0} students</span></td>
+                        <td><span class="badge badge-success">Active</span></td>
+                        <td><button onclick="deleteUser('${c._id}', '${c.fullName}')" class="btn btn-danger" style="padding: 0.3rem 0.8rem; font-size: 0.75rem;">Remove</button></td>
+                    </tr>
+                `).join('');
+
+                document.getElementById('studentTable').innerHTML = students.length === 0
+                    ? '<tr><td colspan="6" style="text-align: center; color: var(--text-dim); padding: 1.5rem;">No students registered yet.</td></tr>'
+                    : students.map(s => `
+                    <tr>
+                        <td style="color: white; font-weight: 600;">${s.fullName}</td>
+                        <td style="font-size: 0.85rem;">${s.email}</td>
+                        <td><span class="badge badge-primary">${s.playerRole || 'N/A'}</span></td>
+                        <td>${s.experienceLevel || 'N/A'}</td>
+                        <td><span class="badge ${s.assignedCoach ? 'badge-info' : 'badge-warning'}">${s.assignedCoach?.fullName || 'Unassigned'}</span></td>
+                        <td><button onclick="deleteUser('${s._id}', '${s.fullName}')" class="btn btn-danger" style="padding: 0.3rem 0.8rem; font-size: 0.75rem;">Remove</button></td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function deleteUser(id, name) {
+            if (!confirm(`Are you sure you want to remove ${name} from the academy?`)) return;
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/users/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.ok) { alert(`${name} has been removed.`); loadUsers(); }
+                else { const err = await res.json(); alert(err.message); }
+            } catch (err) { alert('Connection error.'); }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+
+        loadUsers();
+    </script>
+</body>
+</html>

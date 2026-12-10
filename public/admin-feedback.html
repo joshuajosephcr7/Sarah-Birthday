@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feedback Management | CricketRack</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="error-handler.js"></script>
+</head>
+<body>
+    <div class="bg-stadium"></div>
+    <div class="bg-overlay"></div>
+    <div class="dashboard-container">
+        <aside class="sidebar glass">
+            <div class="logo" style="padding: 0 1.5rem; margin-bottom: 2.5rem;"><i class="fas fa-baseball-bat-ball"></i> Cricket<span>Rack</span></div>
+            <ul class="sidebar-menu">
+                <li><a href="admin-dashboard.html"><i class="fas fa-chart-pie"></i> Overview</a></li>
+                <li><a href="admin-players.html"><i class="fas fa-users-gear"></i> Manage Academy</a></li>
+                <li><a href="admin-announcements.html"><i class="fas fa-bullhorn"></i> Announcements</a></li>
+                <li><a href="admin-fixed.html"><i class="fas fa-indian-rupee-sign"></i> Revenue</a></li>
+                <li><a href="admin-feedback.html" class="active"><i class="fas fa-comments"></i> Feedback</a></li>
+            </ul>
+            <div class="profile-badge">
+                <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(59,130,246,0.15); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); font-size: 0.85rem;" id="aAvatar">A</div>
+                <div style="flex: 1;"><div id="aName" style="font-weight: 700; color: white; font-size: 0.85rem;">Admin</div><div style="font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Administrator</div></div>
+                <a href="#" onclick="logout()" style="color: var(--text-dim);"><i class="fas fa-right-from-bracket"></i></a>
+            </div>
+        </aside>
+        <main class="main-content">
+            <header style="margin-bottom: 2rem;">
+                <h1 style="font-size: 2rem;">Feedback Management</h1>
+                <p style="color: var(--text-dim); font-size: 0.88rem;">Monitor and resolve student suggestions and issues.</p>
+            </header>
+            <section class="glass" style="padding: 2rem;">
+                <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;">Recent Submissions</h2>
+                <div class="table-container">
+                    <table>
+                        <thead><tr><th>Student</th><th>Category</th><th>Subject</th><th>Message</th><th>Status</th><th>Action</th></tr></thead>
+                        <tbody id="feedbackTable"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script>
+const API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        const token = localStorage.getItem('token');
+        if (!user || user.role !== 'admin') window.location.href = 'login.html';
+        document.getElementById('aName').textContent = user.fullName;
+        document.getElementById('aAvatar').textContent = user.fullName[0];
+
+        async function loadAllFeedback() {
+            try {
+                const res = await fetch(`${API_BASE}/api/feedback`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                document.getElementById('feedbackTable').innerHTML = data.length === 0
+                    ? '<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:2rem;">No feedback submissions yet.</td></tr>'
+                    : data.map(f => `<tr>
+                        <td style="color: white; font-weight: 600;">${f.userId?.fullName || 'Anonymous'}</td>
+                        <td style="font-size: 0.85rem;">${f.category}</td>
+                        <td style="font-weight: 500;">${f.subject}</td>
+                        <td style="font-size: 0.85rem; color: var(--text-dim); max-width: 250px; white-space: normal;">${f.message}</td>
+                        <td><span class="badge ${f.status === 'Resolved' ? 'badge-success' : 'badge-warning'}">${f.status}</span></td>
+                        <td>
+                            ${f.status === 'Pending' 
+                                ? `<button onclick="resolveFeedback('${f._id}')" class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.72rem;">RESOLVE</button>` 
+                                : `<i class="fas fa-check-double text-success" title="Resolved"></i>`}
+                        </td>
+                    </tr>`).join('');
+            } catch (err) { console.error(err); }
+        }
+
+        async function resolveFeedback(id) {
+            try {
+                const res = await fetch(`${API_BASE}/api/feedback/${id}/resolve`, {
+                    method: 'PATCH',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.ok) { alert('Concern marked as Resolved!'); loadAllFeedback(); }
+                else { alert('Failed to update status.'); }
+            } catch (err) { alert('Connection error.'); }
+        }
+
+        function logout() { localStorage.removeItem('token'); localStorage.removeItem('user'); window.location.href = 'login.html'; }
+        loadAllFeedback();
+    </script>
+</body>
+</html>

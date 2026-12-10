@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bookings and Sessions | CricketRack</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="error-handler.js"></script>
+</head>
+<body>
+    <div class="bg-stadium"></div>
+    <div class="bg-overlay"></div>
+    <div class="dashboard-container">
+        <aside class="sidebar glass">
+            <div class="logo" style="padding: 0 1.5rem; margin-bottom: 2.5rem;"><i class="fas fa-baseball-bat-ball"></i> Cricket<span>Rack</span></div>
+            <ul class="sidebar-menu">
+                <li><a href="player-dashboard.html"><i class="fas fa-th-large"></i> Overview</a></li>
+                <li><a href="player-bookings.html" class="active"><i class="fas fa-calendar-alt"></i> Bookings and Sessions</a></li>
+                <li><a href="player-attendance.html"><i class="fas fa-calendar-check"></i> Attendance</a></li>
+                <li><a href="player-performance.html"><i class="fas fa-chart-line"></i> My Stats</a></li>
+                <li><a href="player-payments.html"><i class="fas fa-indian-rupee-sign"></i> Payments</a></li>
+                <li><a href="player-feedback.html"><i class="fas fa-comment-dots"></i> Feedback</a></li>
+            </ul>
+            <div class="profile-badge">
+                <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(59,130,246,0.15); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); font-size: 0.85rem;" id="pAvatar">S</div>
+                <div style="flex: 1;"><div id="pName" style="font-weight: 700; color: white; font-size: 0.85rem;">Student</div><div style="font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Student</div></div>
+                <a href="#" onclick="logout()" style="color: var(--text-dim);"><i class="fas fa-right-from-bracket"></i></a>
+            </div>
+        </aside>
+        <main class="main-content">
+            <header style="margin-bottom: 2rem;">
+                <h1 style="font-size: 2rem;">Stadium & Net Booking</h1>
+                <p style="color: var(--text-dim); font-size: 0.88rem;">Reserve slots for practice sessions and private matches.</p>
+            </header>
+            <section class="glass" style="padding: 2rem; margin-bottom: 1.5rem;">
+                <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;">New Reservation</h2>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Session Type</label>
+                        <select id="sessionType">
+                            <option value="Net Session">Net Session (Batting/Bowling)</option>
+                            <option value="Bowling Machine">Bowling Machine Session</option>
+                            <option value="Stadium Match">Stadium Match (Full Pitch)</option>
+                            <option value="Fielding Drill">Fielding Drills</option>
+                            <option value="Cupping">Cupping (Physio)</option>
+                            <option value="Recovery Therapy">Recovery Therapy (Physio)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Date</label>
+                        <input type="date" id="bookingDate">
+                    </div>
+                </div>
+                <label>Select Time Slot</label>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0.75rem; margin: 0.75rem 0 1.5rem;" id="slotGrid">
+                    <button class="btn btn-outline slot-btn" onclick="selectSlot(this)" style="padding: 0.7rem; font-size: 0.82rem;">06:00 AM</button>
+                    <button class="btn btn-outline slot-btn" onclick="selectSlot(this)" style="padding: 0.7rem; font-size: 0.82rem;">08:00 AM</button>
+                    <button class="btn btn-outline slot-btn" onclick="selectSlot(this)" style="padding: 0.7rem; font-size: 0.82rem;">10:00 AM</button>
+                    <button class="btn btn-outline slot-btn" onclick="selectSlot(this)" style="padding: 0.7rem; font-size: 0.82rem;">12:00 PM</button>
+                    <button class="btn btn-outline slot-btn" onclick="selectSlot(this)" style="padding: 0.7rem; font-size: 0.82rem;">02:00 PM</button>
+                    <button class="btn btn-outline slot-btn" onclick="selectSlot(this)" style="padding: 0.7rem; font-size: 0.82rem;">04:00 PM</button>
+                    <button class="btn btn-outline slot-btn" onclick="selectSlot(this)" style="padding: 0.7rem; font-size: 0.82rem;">06:00 PM</button>
+                </div>
+                <div style="text-align: right;">
+                    <button onclick="bookSession()" class="btn btn-primary" style="font-size: 0.82rem;">Confirm Booking <i class="fas fa-check-circle"></i></button>
+                </div>
+            </section>
+            <section class="glass" style="padding: 2rem;">
+                <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;">My Bookings</h2>
+                <div class="table-container">
+                    <table>
+                        <thead><tr><th>Date</th><th>Time</th><th>Type</th><th>Status</th></tr></thead>
+                        <tbody id="bookingsTable"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script>
+const API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        const token = localStorage.getItem('token');
+        let selectedSlot = null;
+        if (!user || user.role !== 'student') window.location.href = 'login.html';
+        document.getElementById('pName').textContent = user.fullName;
+        document.getElementById('pAvatar').textContent = user.fullName[0];
+        
+        const dateInput = document.getElementById('bookingDate');
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.min = today;
+        dateInput.value = today;
+
+        function selectSlot(btn) {
+            document.querySelectorAll('.slot-btn').forEach(b => { b.classList.remove('btn-primary'); b.classList.add('btn-outline'); b.style.color = ''; });
+            btn.classList.remove('btn-outline'); btn.classList.add('btn-primary');
+            selectedSlot = btn.textContent.trim();
+        }
+
+        async function loadBookings() {
+            try {
+                const res = await fetch(`${API_BASE}/api/bookings`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                document.getElementById('bookingsTable').innerHTML = data.length === 0
+                    ? '<tr><td colspan="4" style="text-align:center;color:var(--text-dim);padding:2rem;">No bookings yet.</td></tr>'
+                    : data.map(b => `<tr>
+                        <td>${new Date(b.date).toLocaleDateString()}</td>
+                        <td>${b.timeSlot}</td>
+                        <td>${b.sessionType}</td>
+                        <td><span class="badge ${b.status === 'Confirmed' || b.status === 'Completed' ? 'badge-success' : 'badge-warning'}">${b.status}</span></td>
+                    </tr>`).join('');
+            } catch (err) { console.error(err); }
+        }
+
+        async function bookSession() {
+            if (!selectedSlot) return alert('Please select a time slot.');
+            const selectedDate = document.getElementById('bookingDate').value;
+            if (selectedDate < today) return alert('Cannot book for a past date.');
+            try {
+                const res = await fetch(`${API_BASE}/api/bookings`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ date: selectedDate, timeSlot: selectedSlot, sessionType: document.getElementById('sessionType').value })
+                });
+                if (res.ok) { alert('Booking confirmed!'); loadBookings(); selectedSlot = null; document.querySelectorAll('.slot-btn').forEach(b => { b.classList.remove('btn-primary'); b.classList.add('btn-outline'); }); }
+                else { const err = await res.json(); alert(err.message); }
+            } catch (err) { alert('Connection error.'); }
+        }
+
+        function logout() { localStorage.removeItem('token'); localStorage.removeItem('user'); window.location.href = 'login.html'; }
+        loadBookings();
+    </script>
+</body>
+</html>

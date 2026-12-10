@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Revenue Management FIXED | CricketRack</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        #fixed-status {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #10b981;
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+        }
+    </style>
+    <script src="error-handler.js"></script>
+</head>
+<body>
+    <div class="bg-stadium"></div>
+    <div class="bg-overlay"></div>
+    <div class="dashboard-container">
+        <aside class="sidebar glass">
+            <div class="logo" style="padding: 0 1.5rem; margin-bottom: 2.5rem;"><i class="fas fa-baseball-bat-ball"></i> Cricket<span>Rack</span></div>
+            <ul class="sidebar-menu">
+                <li><a href="admin-dashboard.html"><i class="fas fa-chart-pie"></i> Overview</a></li>
+                <li><a href="admin-players.html"><i class="fas fa-users-gear"></i> Manage Academy</a></li>
+                <li><a href="admin-announcements.html"><i class="fas fa-bullhorn"></i> Announcements</a></li>
+                <li><a href="admin-fixed.html" class="active"><i class="fas fa-indian-rupee-sign"></i> Revenue</a></li>
+                <li><a href="admin-feedback.html"><i class="fas fa-comments"></i> Feedback</a></li>
+            </ul>
+            <div class="profile-badge">
+                <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(59,130,246,0.15); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); font-size: 0.85rem;">A</div>
+                <div style="flex: 1;"><div style="font-weight: 700; color: white; font-size: 0.85rem;">Admin</div><div style="font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Administrator</div></div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header style="margin-bottom: 1.5rem;">
+                <h1 style="font-size: 2rem; margin-bottom: 0.5rem;">Revenue Management</h1>
+                <p style="color: var(--text-dim); font-size: 0.88rem;">Official invoicing system.</p>
+            </header>
+
+            <div id="fixed-status">
+                <i class="fas fa-shield-check"></i> <span id="status-text">System Initializing...</span>
+            </div>
+
+            <section class="glass" style="padding: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2 style="font-size: 1.3rem;">Current Invoices</h2>
+                    <button class="btn btn-primary" onclick="document.getElementById('invModal').classList.add('active')">
+                        <i class="fas fa-plus"></i> NEW INVOICE
+                    </button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead><tr><th>Invoice</th><th>Student</th><th>Amount</th><th>Category</th><th>Date</th><th>Status</th></tr></thead>
+                        <tbody id="paymentTable"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal -->
+    <div id="invModal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;">Generate Invoice</h2>
+            <form id="invoiceForm">
+                <div class="form-group">
+                    <label>Select Student</label>
+                    <select id="invMember" required><option value="">Loading students...</option></select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Amount (₹)</label><input type="number" id="invAmount" required value="5000"></div>
+                    <div class="form-group"><label>Session Category</label>
+                        <input type="text" id="invCategoryDisplay" readonly disabled placeholder="Auto-fill..." style="opacity: 0.6;">
+                        <input type="hidden" id="invCategory" value="">
+                    </div>
+                </div>
+                <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+                    <button type="submit" class="btn btn-primary" id="issueBtn" style="flex: 1;" disabled>ISSUE INVOICE</button>
+                    <button type="button" class="btn btn-outline" style="flex: 1;" onclick="document.getElementById('invModal').classList.remove('active')">CANCEL</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Bulletproof Script
+        var API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:5000' : '';
+        var TOKEN = localStorage.getItem('token');
+        var USER = JSON.parse(localStorage.getItem('user') || '{}');
+
+        function updateStatus(msg, color) {
+            var st = document.getElementById('status-text');
+            if (st) {
+                st.innerText = msg;
+                if (color) st.parentElement.style.color = color;
+            }
+        }
+
+        window.onload = function() {
+            if (!TOKEN || USER.role !== 'admin') {
+                updateStatus('AUTH ERROR: REDIRECTING...', '#ef4444');
+                setTimeout(function(){ window.location.href = 'login.html'; }, 1000);
+                return;
+            }
+
+            updateStatus('CONNECTED: CHECKING DATA...', '#10b981');
+            loadStudents();
+            loadPayments();
+        };
+
+        function loadStudents() {
+            var select = document.getElementById('invMember');
+            fetch(API_BASE + '/api/users', { headers: { 'Authorization': 'Bearer ' + TOKEN } })
+                .then(function(r) { return r.json(); })
+                .then(function(users) {
+                    var students = users.filter(function(u) { return u.role === 'student'; });
+                    if (students.length === 0) {
+                        updateStatus('NO STUDENTS IN DATABASE', '#f59e0b');
+                        select.innerHTML = '<option value="">No students found</option>';
+                        return;
+                    }
+
+                    updateStatus('READY: ' + students.length + ' STUDENTS LOADED', '#10b981');
+                    select.innerHTML = '<option value="">Select Student...</option>';
+                    for (var i = 0; i < students.length; i++) {
+                        var s = students[i];
+                        var opt = document.createElement('option');
+                        opt.value = s._id;
+                        opt.textContent = s.fullName || s.email;
+                        select.appendChild(opt);
+                    }
+                })
+                .catch(function(e) {
+                    updateStatus('API ERROR: Using Local Fallback', '#f59e0b');
+                    select.innerHTML = '<option value="">Network Error: Use Manual Entry</option>';
+                });
+        }
+
+        function loadPayments() {
+            var table = document.getElementById('paymentTable');
+            fetch(API_BASE + '/api/payments', { headers: { 'Authorization': 'Bearer ' + TOKEN } })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.length === 0) {
+                        table.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;">No invoices generated.</td></tr>';
+                        return;
+                    }
+                    var html = '';
+                    for (var i = 0; i < data.length; i++) {
+                        var p = data[i];
+                        html += '<tr>' +
+                            '<td>' + p.invoiceNumber + '</td>' +
+                            '<td>' + (p.userId ? p.userId.fullName : 'Guest') + '</td>' +
+                            '<td>₹' + p.amount.toLocaleString() + '</td>' +
+                            '<td>' + p.category + '</td>' +
+                            '<td>' + new Date(p.createdAt).toLocaleDateString() + '</td>' +
+                            '<td><span class="badge ' + (p.status==='Completed'?'badge-success':'badge-warning') + '">' + p.status + '</span></td>' +
+                            '</tr>';
+                    }
+                    table.innerHTML = html;
+                });
+        }
+
+        document.getElementById('invMember').onchange = function() {
+            var val = this.value;
+            var display = document.getElementById('invCategoryDisplay');
+            var hidden = document.getElementById('invCategory');
+            var btn = document.getElementById('issueBtn');
+            if (!val) { btn.disabled = true; return; }
+
+            fetch(API_BASE + '/api/bookings/user/' + val, { headers: { 'Authorization': 'Bearer ' + TOKEN } })
+                .then(function(r) { return r.json(); })
+                .then(function(bookings) {
+                    if (bookings.length === 0) {
+                        display.readOnly = false; display.disabled = false; display.style.opacity = '1';
+                        display.placeholder = 'Type Session Type...';
+                        display.oninput = function() { hidden.value = this.value; };
+                    } else {
+                        display.value = bookings[0].sessionType;
+                        hidden.value = display.value;
+                        display.readOnly = true; display.disabled = true; display.style.opacity = '0.6';
+                    }
+                    btn.disabled = false;
+                });
+        };
+
+        document.getElementById('invoiceForm').onsubmit = function(e) {
+            e.preventDefault();
+            var btn = document.getElementById('issueBtn');
+            var category = document.getElementById('invCategory').value || document.getElementById('invCategoryDisplay').value;
+            if (!category) return alert('Enter Category');
+            
+            btn.disabled = true;
+            btn.innerText = 'Creating...';
+
+            fetch(API_BASE + '/api/payments', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
+                body: JSON.stringify({
+                    userId: document.getElementById('invMember').value,
+                    amount: document.getElementById('invAmount').value,
+                    category: category,
+                    dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+                })
+            }).then(function(r) { 
+                return r.json().then(function(data) {
+                    if (r.ok) { 
+                        alert('Invoice Issued Successfully!'); 
+                        location.reload(); 
+                    } else { 
+                        console.error('Invoice Error:', data);
+                        alert('Error: ' + (data.message || 'Unknown failure')); 
+                        btn.disabled = false; 
+                        btn.innerText = 'ISSUE INVOICE'; 
+                    }
+                });
+            }).catch(function(err) {
+                console.error('Network Error:', err);
+                alert('Connection Error: Please ensure server is running on port 5000');
+                btn.disabled = false;
+                btn.innerText = 'ISSUE INVOICE';
+            });
+        };
+
+        function logout() { localStorage.clear(); window.location.href = 'login.html'; }
+    </script>
+</body>
+</html>

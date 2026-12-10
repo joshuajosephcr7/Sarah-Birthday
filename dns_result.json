@@ -1,0 +1,1 @@
+{"srv":[{"name":"ac-havc1ir-shard-00-00.gfqqt3s.mongodb.net","port":27017,"priority":0,"weight":0,"type":"SRV"},{"name":"ac-havc1ir-shard-00-02.gfqqt3s.mongodb.net","port":27017,"priority":0,"weight":0,"type":"SRV"},{"name":"ac-havc1ir-shard-00-01.gfqqt3s.mongodb.net","port":27017,"priority":0,"weight":0,"type":"SRV"}],"txt":[["authSource=admin&replicaSet=atlas-3btfk5-shard-0"]]}

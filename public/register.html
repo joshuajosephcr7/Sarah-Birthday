@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Enrollment | CricketRack</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600&family=Syncopate:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="error-handler.js"></script>
+</head>
+<body>
+    <div class="bg-stadium"></div>
+    <div class="bg-overlay"></div>
+    <div id="toastContainer" class="toast-container"></div>
+
+    <div class="auth-page">
+        <div class="auth-card glass" style="max-width: 500px; width: 100%; padding: 2.5rem;">
+            
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <a href="index.html" class="logo" style="justify-content: center; margin-bottom: 1.5rem;">
+                    <i class="fas fa-baseball-bat-ball"></i> Cricket<span>Rack</span>
+                </a>
+                <h1 style="font-size: 1.8rem; margin-bottom: 0.5rem;">Student Enrollment</h1>
+                <p style="color: var(--text-dim); font-size: 0.88rem;">Join India's most advanced academy today.</p>
+            </div>
+
+            <form id="registerForm">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="fullName" required placeholder="Player Name">
+                </div>
+                
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="email" required placeholder="abc@gmail.com">
+                </div>
+                
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="password-container">
+                        <input type="password" id="password" required placeholder="Min 7 chars, 1 upper, 1 digit, 1 special">
+                        <i class="fas fa-eye toggle-password" onclick="togglePassword('password', this)"></i>
+                    </div>
+                    <small id="pwdHint" style="color: var(--text-dim); font-size: 0.72rem; margin-top: 0.3rem; display: block;">Must have 7+ chars, 1 uppercase, 1 digit, 1 special character</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <div class="password-container">
+                        <input type="password" id="confirmPassword" required placeholder="Re-type your password">
+                        <i class="fas fa-eye toggle-password" onclick="togglePassword('confirmPassword', this)"></i>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Specialization</label>
+                        <select id="playerRole">
+                            <option value="Batsman">Batsman</option>
+                            <option value="Bowler">Bowler</option>
+                            <option value="All Rounder">All Rounder</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Level</label>
+                        <select id="experienceLevel">
+                            <option value="Beginner">Beginner</option>
+                            <option value="Intermediate">Intermediate</option>
+                            <option value="Advanced">Advanced</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Date of Birth</label>
+                    <input type="date" id="dob" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Contact Number</label>
+                    <input type="tel" id="contactNumber" required placeholder="+91 88888 88888">
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 1rem;">
+                    Create Account <i class="fas fa-arrow-right" style="margin-left: 0.5rem; font-size: 0.75rem;"></i>
+                </button>
+
+                <p style="text-align: center; margin-top: 1.5rem; font-size: 0.82rem; color: var(--text-dim);">
+                    Already joined? <a href="login.html" style="color: var(--primary); font-weight: 700; text-decoration: none;">Sign In</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
+
+        // Prevent selecting future dates for Date of Birth
+        document.getElementById('dob').max = new Date().toISOString().split("T")[0];
+
+        function togglePassword(inputId, icon) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            const icons = { success: 'check-circle', error: 'exclamation-circle', info: 'info-circle', warning: 'exclamation-triangle' };
+            toast.innerHTML = `<i class="fas fa-${icons[type]}"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.add('hiding'); setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        document.getElementById('registerForm').onsubmit = async (e) => {
+            e.preventDefault();
+
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const contactNumber = document.getElementById('contactNumber').value;
+
+            // Password validation: min 7 chars, 1 uppercase, 1 digit, 1 special character
+            const pwdRegex = /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{7,}$/;
+            if (!pwdRegex.test(password)) {
+                showToast('Password must be at least 7 characters with 1 uppercase letter, 1 digit, and 1 special character.', 'error');
+                return;
+            }
+
+            // Confirm password match
+            if (password !== confirmPassword) {
+                showToast('Passwords do not match. Please re-type.', 'error');
+                return;
+            }
+
+            // Indian phone number validation: must be 10 digits starting with 6-9
+            const cleanNumber = contactNumber.replace(/[\s\-\+]/g, '');
+            const phoneDigits = cleanNumber.startsWith('91') ? cleanNumber.slice(2) : cleanNumber;
+            const phoneRegex = /^[6-9]\d{9}$/;
+            if (!phoneRegex.test(phoneDigits)) {
+                showToast('Invalid contact number. Enter a valid 10-digit Indian mobile number (starting with 6-9).', 'error');
+                return;
+            }
+
+            const data = {
+                fullName: document.getElementById('fullName').value,
+                email: document.getElementById('email').value,
+                password: password,
+                dob: document.getElementById('dob').value,
+                playerRole: document.getElementById('playerRole').value,
+                contactNumber: contactNumber,
+                experienceLevel: document.getElementById('experienceLevel').value,
+                role: 'student'
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/api/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    showToast('Account created successfully!', 'success');
+                    localStorage.setItem('token', result.token);
+                    localStorage.setItem('user', JSON.stringify(result.user));
+                    setTimeout(() => { window.location.href = 'player-dashboard.html'; }, 1000);
+                } else {
+                    showToast(result.message || 'Registration failed.', 'error');
+                }
+            } catch (err) {
+                showToast('Connection error.', 'error');
+            }
+        };
+    </script>
+</body>
+</html>

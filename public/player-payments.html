@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payments | CricketRack</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .pay-method-selector { display: flex; gap: 0.75rem; margin: 1.25rem 0; }
+        .pay-method-btn {
+            flex: 1; padding: 1rem; border-radius: 12px; border: 1px solid var(--border);
+            background: rgba(255,255,255,0.03); color: var(--text-dim); cursor: pointer;
+            transition: all 0.3s; text-align: center; font-family: 'Outfit', sans-serif;
+        }
+        .pay-method-btn i { font-size: 1.3rem; display: block; margin-bottom: 0.4rem; opacity: 0.6; }
+        .pay-method-btn span { font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; }
+        .pay-method-btn:hover { border-color: var(--primary); background: rgba(59,130,246,0.05); color: white; }
+        .pay-method-btn.active { border-color: var(--success); background: rgba(16,185,129,0.1); color: white; box-shadow: 0 0 20px rgba(16,185,129,0.2); }
+        .pay-method-btn.active i { opacity: 1; color: var(--success); }
+        .qr-section { text-align: center; padding: 1.5rem; display: none; }
+        .qr-section.visible { display: block; }
+        .qr-section img { max-width: 220px; border-radius: 12px; border: 2px solid var(--border); margin: 0.75rem auto; display: block; }
+    </style>
+    <script src="error-handler.js"></script>
+</head>
+<body>
+    <div class="bg-stadium"></div>
+    <div class="bg-overlay"></div>
+    <div class="dashboard-container">
+        <aside class="sidebar glass">
+            <div class="logo" style="padding: 0 1.5rem; margin-bottom: 2.5rem;"><i class="fas fa-baseball-bat-ball"></i> Cricket<span>Rack</span></div>
+            <ul class="sidebar-menu">
+                <li><a href="player-dashboard.html"><i class="fas fa-th-large"></i> Overview</a></li>
+                <li><a href="player-bookings.html"><i class="fas fa-calendar-alt"></i> Bookings and Sessions</a></li>
+                <li><a href="player-attendance.html"><i class="fas fa-calendar-check"></i> Attendance</a></li>
+                <li><a href="player-performance.html"><i class="fas fa-chart-line"></i> My Stats</a></li>
+                <li><a href="player-payments.html" class="active"><i class="fas fa-indian-rupee-sign"></i> Payments</a></li>
+                <li><a href="player-feedback.html"><i class="fas fa-comment-dots"></i> Feedback</a></li>
+            </ul>
+            <div class="profile-badge">
+                <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(59,130,246,0.15); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); font-size: 0.85rem;" id="pAvatar">S</div>
+                <div style="flex: 1;"><div id="pName" style="font-weight: 700; color: white; font-size: 0.85rem;">Student</div><div style="font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Student</div></div>
+                <a href="#" onclick="logout()" style="color: var(--text-dim);"><i class="fas fa-right-from-bracket"></i></a>
+            </div>
+        </aside>
+        <main class="main-content">
+            <header style="margin-bottom: 2rem;">
+                <h1 style="font-size: 2rem;">Invoices & Payments</h1>
+                <p style="color: var(--text-dim); font-size: 0.88rem;">Track your academy fees and pay outstanding invoices.</p>
+            </header>
+            <section class="glass" style="padding: 2rem;">
+                <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;">Billing History</h2>
+                <div class="table-container">
+                    <table>
+                        <thead><tr><th>Invoice</th><th>Category</th><th>Due Date</th><th>Amount</th><th>Status</th><th>Method</th><th>Action</th></tr></thead>
+                        <tbody id="paymentTable"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="payModal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 0.5rem; font-size: 1.3rem;">Complete Payment</h2>
+            <p style="color: var(--text-dim); font-size: 0.85rem; margin-bottom: 1rem;">Invoice: <strong id="payInvNo" style="color: white;"></strong> — Amount: <strong id="payAmount" style="color: var(--success);"></strong></p>
+
+            <label>Select Payment Method</label>
+            <div class="pay-method-selector">
+                <button class="pay-method-btn" onclick="selectPayMethod('Cash')" data-method="Cash">
+                    <i class="fas fa-money-bill-wave"></i>
+                    <span>Cash</span>
+                </button>
+                <button class="pay-method-btn" onclick="selectPayMethod('UPI')" data-method="UPI">
+                    <i class="fas fa-mobile-screen-button"></i>
+                    <span>UPI</span>
+                </button>
+                <button class="pay-method-btn" onclick="selectPayMethod('QR Code')" data-method="QR Code">
+                    <i class="fas fa-qrcode"></i>
+                    <span>QR Code</span>
+                </button>
+            </div>
+
+            <!-- QR Code Section (shown for UPI/QR) -->
+            <div id="qrSection" class="qr-section">
+                <p style="color: var(--text-dim); font-size: 0.82rem; margin-bottom: 0.5rem;">Scan the QR code below to pay via UPI</p>
+                <img src="upi-qr.png" alt="UPI QR Code">
+                <p style="color: var(--primary); font-weight: 600; font-size: 0.85rem; margin-top: 0.5rem;">UPI ID: cricketrack@ybl</p>
+            </div>
+
+            <!-- Cash Info -->
+            <div id="cashSection" class="qr-section">
+                <div style="background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); border-radius: 12px; padding: 1.25rem;">
+                    <i class="fas fa-info-circle" style="color: var(--warning); margin-right: 0.5rem;"></i>
+                    <span style="color: var(--warning); font-weight: 600; font-size: 0.88rem;">Please pay in cash at the academy reception desk. Show this invoice number.</span>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; margin-top: 1.25rem;">
+                <button id="confirmPayBtn" class="btn btn-primary" style="flex: 1;" onclick="confirmPayment()" disabled>
+                    <i class="fas fa-check-circle"></i> Confirm Payment
+                </button>
+                <button class="btn btn-outline" style="flex: 1;" onclick="closePayModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        const token = localStorage.getItem('token');
+        if (!user || user.role !== 'student') window.location.href = 'login.html';
+        document.getElementById('pName').textContent = user.fullName;
+        document.getElementById('pAvatar').textContent = user.fullName[0];
+
+        let currentPayId = null;
+        let selectedMethod = null;
+
+        async function loadPayments() {
+            try {
+                const res = await fetch(`${API_BASE}/api/payments`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                const table = document.getElementById('paymentTable');
+                if (data.length === 0) {
+                    table.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:2rem;">No invoices yet. You\'re all clear!</td></tr>';
+                    return;
+                }
+                table.innerHTML = data.map(p => `<tr>
+                    <td style="font-weight: 600;">${p.invoiceNumber}</td>
+                    <td>${p.category}</td>
+                    <td>${p.dueDate ? new Date(p.dueDate).toLocaleDateString() : '-'}</td>
+                    <td style="color: white; font-weight: 700;">₹${p.amount.toLocaleString()}</td>
+                    <td><span class="badge ${p.status === 'Completed' ? 'badge-success' : 'badge-warning'}">${p.status}</span></td>
+                    <td>${p.paymentMethod 
+                        ? '<span class="badge badge-info">' + p.paymentMethod + '</span>' 
+                        : '<span style="color:var(--text-dim);font-size:0.82rem;">—</span>'}</td>
+                    <td>${p.status === 'Pending' 
+                        ? '<button class="btn btn-primary pay-now-btn" data-id="' + p._id + '" data-inv="' + p.invoiceNumber + '" data-amount="' + p.amount + '" style="padding: 0.35rem 0.9rem; font-size: 0.75rem;">Pay Now <i class="fas fa-wallet" style="margin-left: 0.3rem;"></i></button>' 
+                        : '<span style="color: var(--success); font-weight: 600; font-size: 0.82rem;">✓ Paid</span>'}</td>
+                </tr>`).join('');
+                
+                // Attach click handlers
+                document.querySelectorAll('.pay-now-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        openPayModal(btn.dataset.id, btn.dataset.inv, Number(btn.dataset.amount));
+                    });
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        function openPayModal(id, invNo, amount) {
+            currentPayId = id;
+            selectedMethod = null;
+            document.getElementById('payInvNo').textContent = invNo;
+            document.getElementById('payAmount').textContent = '₹' + amount.toLocaleString();
+            document.querySelectorAll('.pay-method-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('qrSection').classList.remove('visible');
+            document.getElementById('cashSection').classList.remove('visible');
+            document.getElementById('confirmPayBtn').disabled = true;
+            document.getElementById('payModal').classList.add('active');
+        }
+
+        function closePayModal() {
+            document.getElementById('payModal').classList.remove('active');
+            currentPayId = null;
+            selectedMethod = null;
+        }
+
+        function selectPayMethod(method) {
+            selectedMethod = method;
+            document.querySelectorAll('.pay-method-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`[data-method="${method}"]`).classList.add('active');
+            document.getElementById('confirmPayBtn').disabled = false;
+
+            // Show/hide sections
+            document.getElementById('qrSection').classList.remove('visible');
+            document.getElementById('cashSection').classList.remove('visible');
+            
+            if (method === 'UPI' || method === 'QR Code') {
+                document.getElementById('qrSection').classList.add('visible');
+            } else if (method === 'Cash') {
+                document.getElementById('cashSection').classList.add('visible');
+            }
+        }
+
+        async function confirmPayment() {
+            if (!selectedMethod || !currentPayId) return;
+            if (!confirm(`Confirm payment via ${selectedMethod}?`)) return;
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/payments/${currentPayId}/pay`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ paymentMethod: selectedMethod })
+                });
+                if (res.ok) {
+                    alert('Payment successful! Your receipt will be available from administration.');
+                    closePayModal();
+                    loadPayments();
+                } else {
+                    alert('Payment failed. Try again.');
+                }
+            } catch (err) { alert('Connection error.'); }
+        }
+
+        // Close modal on overlay click
+        document.getElementById('payModal').addEventListener('click', (e) => { if (e.target.id === 'payModal') closePayModal(); });
+
+        function logout() { localStorage.removeItem('token'); localStorage.removeItem('user'); window.location.href = 'login.html'; }
+        loadPayments();
+    </script>
+</body>
+</html>

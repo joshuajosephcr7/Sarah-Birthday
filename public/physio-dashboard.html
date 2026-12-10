@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physio Dashboard | CricketRack</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="bg-stadium"></div>
+    <div class="bg-overlay"></div>
+
+    <div class="dashboard-container">
+        <aside class="sidebar glass">
+            <div class="logo" style="padding: 0 1.5rem; margin-bottom: 2.5rem;">
+                <i class="fas fa-baseball-bat-ball"></i> Cricket<span>Rack</span>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="physio-dashboard.html" class="active"><i class="fas fa-user-md"></i> Therapy Overview</a></li>
+            </ul>
+            <div class="profile-badge">
+                <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(59,130,246,0.15); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #10b981; font-size: 0.85rem;" id="physioAvatar">P</div>
+                <div style="flex: 1;">
+                    <div id="physioName" style="font-weight: 700; color: white; font-size: 0.85rem;">Physio</div>
+                    <div style="font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Physiotherapist</div>
+                </div>
+                <a href="#" onclick="logout()" style="color: var(--text-dim);"><i class="fas fa-right-from-bracket"></i></a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2.5rem;">
+                <div>
+                    <p style="color: #10b981; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 0.5rem;">Physiotherapy Access</p>
+                    <h1 style="font-size: 2rem;">Treatment Schedule</h1>
+                </div>
+            </header>
+
+            <div class="stats-grid" style="margin-bottom: 2.5rem;">
+                <div class="stat-card glass">
+                    <h3><i class="fas fa-list-ul" style="color: var(--primary); margin-right: 0.5rem;"></i>Total Bookings</h3>
+                    <div class="value" id="countBookings">0</div>
+                </div>
+                <div class="stat-card glass">
+                    <h3><i class="fas fa-calendar" style="color: var(--warning); margin-right: 0.5rem;"></i>Upcoming</h3>
+                    <div class="value" id="countUpcoming">0</div>
+                </div>
+                <div class="stat-card glass">
+                    <h3><i class="fas fa-check-circle" style="color: var(--success); margin-right: 0.5rem;"></i>Completed</h3>
+                    <div class="value" id="countCompleted">0</div>
+                </div>
+            </div>
+
+            <section class="glass" style="padding: 2rem;">
+                <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;">Player Therapy Bookings</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Player Name</th>
+                                <th>Session Date</th>
+                                <th>Time Slot</th>
+                                <th>Therapy Type</th>
+                                <th>Status</th>
+                                <th>Update</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookingsTable">
+                            <tr><td colspan="6" style="text-align: center; color: var(--text-dim); padding: 2rem;">Loading bookings...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        const token = localStorage.getItem('token');
+
+        if (!user || user.role !== 'physio') window.location.href = 'login.html';
+
+        document.getElementById('physioName').textContent = user.fullName;
+        document.getElementById('physioAvatar').textContent = user.fullName[0];
+
+        async function loadPhysioData() {
+            try {
+                // Load stats
+                const statsRes = await fetch(`${API_BASE}/api/dashboard/stats`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const stats = await statsRes.json();
+                document.getElementById('countBookings').textContent = stats.myBookings || 0;
+                document.getElementById('countUpcoming').textContent = stats.upcomingSessions || 0;
+                document.getElementById('countCompleted').textContent = stats.completedSessions || 0;
+
+                // Load physio bookings
+                const res = await fetch(`${API_BASE}/api/bookings`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const bookings = await res.json();
+                
+                const table = document.getElementById('bookingsTable');
+
+                if (bookings.length === 0) {
+                    table.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-dim); padding: 2rem;">No therapy bookings found.</td></tr>';
+                    return;
+                }
+
+                table.innerHTML = bookings.map(b => `
+                    <tr>
+                        <td style="color: white; font-weight: 600;">${b.userId ? b.userId.fullName : 'Unknown Player'}</td>
+                        <td>${new Date(b.date).toLocaleDateString()}</td>
+                        <td>${b.timeSlot}</td>
+                        <td style="color: #10b981; font-weight: 500;">${b.sessionType}</td>
+                        <td><span class="badge ${b.status === 'Confirmed' || b.status === 'Completed' ? 'badge-success' : 'badge-warning'}">${b.status}</span></td>
+                        <td>
+                            <select onchange="updateStatus('${b._id}', this.value)" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">
+                                <option value="Pending" ${b.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                                <option value="Confirmed" ${b.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
+                                <option value="Completed" ${b.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                                <option value="Cancelled" ${b.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+                            </select>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) { console.error('Failed to load physio data', err); }
+        }
+
+        async function updateStatus(bookingId, status) {
+            try {
+                const res = await fetch(`${API_BASE}/api/bookings/${bookingId}/status`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ status })
+                });
+                if (res.ok) {
+                    loadPhysioData();
+                } else {
+                    const err = await res.json();
+                    alert('Error updating status: ' + err.message);
+                }
+            } catch (err) {
+                alert('Connection error');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+
+        loadPhysioData();
+    </script>
+</body>
+</html>

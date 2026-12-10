@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coach Dashboard | CricketRack</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .trainee-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius-md); padding: 1.25rem;
+            display: flex; align-items: center; gap: 1rem; transition: 0.2s;
+        }
+        .trainee-card:hover { background: rgba(59, 130, 246, 0.05); border-color: rgba(59,130,246,0.2); }
+        .avatar-sm {
+            width: 48px; height: 48px; border-radius: 12px;
+            background: rgba(59,130,246,0.1); border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; color: var(--primary); font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-stadium"></div>
+    <div class="bg-overlay"></div>
+
+    <div class="dashboard-container">
+        <aside class="sidebar glass">
+            <div class="logo" style="padding: 0 1.5rem; margin-bottom: 2.5rem;">
+                <i class="fas fa-baseball-bat-ball"></i> Cricket<span>Rack</span>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="coach-dashboard.html" class="active"><i class="fas fa-th-large"></i> Overview</a></li>
+                <li><a href="player-attendance.html"><i class="fas fa-calendar-check"></i> Attendance</a></li>
+                <li><a href="player-performance.html"><i class="fas fa-chart-line"></i> Performance</a></li>
+            </ul>
+            <div class="profile-badge">
+                <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(59,130,246,0.15); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); font-size: 0.85rem;" id="coachAvatar">C</div>
+                <div style="flex: 1;">
+                    <div id="coachName" style="font-weight: 700; color: white; font-size: 0.85rem;">Coach</div>
+                    <div style="font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Coach</div>
+                </div>
+                <a href="#" onclick="logout()" style="color: var(--text-dim);"><i class="fas fa-right-from-bracket"></i></a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2.5rem;">
+                <div>
+                    <p style="color: var(--primary); font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 0.5rem;">Coach Dashboard</p>
+                    <h1 style="font-size: 2rem;">My Training Roster</h1>
+                </div>
+                <div style="display: flex; gap: 0.75rem;">
+                    <button class="btn btn-outline" style="padding: 0.7rem 1.2rem; font-size: 0.78rem;" onclick="openAttendanceModal()"><i class="fas fa-check-circle"></i> Mark Attendance</button>
+                    <button class="btn btn-primary" style="padding: 0.7rem 1.2rem; font-size: 0.78rem;" onclick="openPerformanceModal()"><i class="fas fa-plus"></i> Log Performance</button>
+                </div>
+            </header>
+
+            <div class="stats-grid" style="margin-bottom: 2.5rem;">
+                <div class="stat-card glass">
+                    <h3><i class="fas fa-users" style="color: var(--primary); margin-right: 0.5rem;"></i>My Students</h3>
+                    <div class="value" id="countStudents">0</div>
+                </div>
+                <div class="stat-card glass">
+                    <h3><i class="fas fa-clipboard-check" style="color: var(--success); margin-right: 0.5rem;"></i>Attendance Logs</h3>
+                    <div class="value" id="countAttendance">0</div>
+                </div>
+                <div class="stat-card glass">
+                    <h3><i class="fas fa-chart-bar" style="color: var(--accent); margin-right: 0.5rem;"></i>Performance Reviews</h3>
+                    <div class="value" id="countPerformance">0</div>
+                </div>
+            </div>
+
+            <div>
+                <h2 style="font-size: 1.3rem; margin-bottom: 1.5rem; border-left: 3px solid var(--primary); padding-left: 1rem;">Assigned Students</h2>
+                <div id="traineesContainer" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+                    <p style="color: var(--text-dim); grid-column: span 2; text-align: center; padding: 2rem;">Loading students...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Performance Modal -->
+    <div id="perfModal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;">Log Performance</h2>
+            <div class="form-group">
+                <label>Select Student</label>
+                <select id="perfStudent"></select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="perfCat">
+                        <option value="Batting">Batting</option>
+                        <option value="Bowling">Bowling</option>
+                        <option value="Fielding">Fielding</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Stat Value</label>
+                    <input type="number" id="perfValue" placeholder="e.g. 85">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Coach Feedback</label>
+                <textarea id="perfNotes" style="height: 70px;" placeholder="Performance notes..."></textarea>
+            </div>
+            <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+                <button class="btn btn-primary" style="flex: 1;" onclick="submitPerformance()">Save Stats</button>
+                <button class="btn btn-outline" style="flex: 1;" onclick="closePerformanceModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance Modal -->
+    <div id="attModal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;">Mark Attendance</h2>
+            <div class="form-group">
+                <label>Select Student</label>
+                <select id="attStudent"></select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="attStatus">
+                        <option value="Present">Present</option>
+                        <option value="Late">Late</option>
+                        <option value="Absent">Absent</option>
+                        <option value="Excused">Excused</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Session Type</label>
+                    <select id="attType">
+                        <!-- Options will be added later based on your requirements -->
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Remarks</label>
+                <textarea id="attNotes" style="height: 70px;" placeholder="Optional notes..."></textarea>
+            </div>
+            <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+                <button class="btn btn-primary" style="flex: 1;" onclick="submitAttendance()">Mark Attendance</button>
+                <button class="btn btn-outline" style="flex: 1;" onclick="closeAttendanceModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+const API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        const token = localStorage.getItem('token');
+
+        if (!user || user.role !== 'coach') window.location.href = 'login.html';
+
+        document.getElementById('coachName').textContent = user.fullName;
+        document.getElementById('coachAvatar').textContent = user.fullName[0];
+
+        let studentBookings = [];
+
+        async function loadCoachData() {
+            try {
+                // Load stats
+                const statsRes = await fetch(`${API_BASE}/api/dashboard/stats`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const stats = await statsRes.json();
+                document.getElementById('countStudents').textContent = stats.myStudents || 0;
+                document.getElementById('countAttendance').textContent = stats.attendanceRecords || 0;
+                document.getElementById('countPerformance').textContent = stats.performanceReviews || 0;
+
+                // Load assigned students
+                const res = await fetch(`${API_BASE}/api/users`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const students = await res.json();
+                
+                const container = document.getElementById('traineesContainer');
+                const perfSelect = document.getElementById('perfStudent');
+                const attSelect = document.getElementById('attStudent');
+                
+                perfSelect.innerHTML = '';
+                attSelect.innerHTML = '';
+
+                // Fetch bookings to auto-fill session types
+                const bookingsRes = await fetch(`${API_BASE}/api/bookings`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const allBookings = await bookingsRes.json();
+                // Keep all confirmed/pending bookings (not cancelled) so coach sees what the player booked
+                studentBookings = allBookings.filter(b => b.userId && b.status !== 'Cancelled');
+
+                if (students.length === 0) {
+                    container.innerHTML = '<p style="color: var(--text-dim); grid-column: span 2; text-align: center; padding: 2rem;">No students assigned to you yet. Ask admin to assign students.</p>';
+                    return;
+                }
+
+                container.innerHTML = students.map(t => `
+                    <div class="trainee-card">
+                        <div class="avatar-sm">${t.fullName[0]}</div>
+                        <div style="flex: 1;">
+                            <div style="font-weight: 700; color: white; font-size: 0.9rem;">${t.fullName}</div>
+                            <div style="font-size: 0.78rem; color: var(--text-dim);">${t.playerRole || 'Student'} • ${t.experienceLevel || 'Beginner'}</div>
+                        </div>
+                    </div>
+                `).join('');
+
+                students.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t._id;
+                    opt.textContent = t.fullName;
+                    perfSelect.appendChild(opt.cloneNode(true));
+                    attSelect.appendChild(opt);
+                });
+
+                if (students.length > 0) {
+                    onStudentSelectChange();
+                }
+            } catch (err) { console.error('Failed to load coach data', err); }
+        }
+
+        function onStudentSelectChange() {
+            const studentId = document.getElementById('attStudent').value;
+            // Find the most recent booking for this student
+            const playerBooking = studentBookings.find(b => b.userId._id === studentId);
+            
+            const attTypeSelect = document.getElementById('attType');
+            if (playerBooking) {
+                // Player has a booking — lock to whatever they booked
+                attTypeSelect.innerHTML = `<option value="${playerBooking.sessionType}" selected>${playerBooking.sessionType}</option>`;
+                attTypeSelect.disabled = true;
+            } else {
+                // No booking found — lock to a default value without options
+                attTypeSelect.innerHTML = `
+                    <option value="Regular Practice" selected>Regular Practice</option>
+                `;
+                attTypeSelect.disabled = true;
+            }
+        }
+
+        document.getElementById('attStudent').addEventListener('change', onStudentSelectChange);
+
+        function openPerformanceModal() { document.getElementById('perfModal').classList.add('active'); }
+        function closePerformanceModal() { document.getElementById('perfModal').classList.remove('active'); }
+        function openAttendanceModal() { document.getElementById('attModal').classList.add('active'); }
+        function closeAttendanceModal() { document.getElementById('attModal').classList.remove('active'); }
+
+        async function submitPerformance() {
+            const payload = {
+                userId: document.getElementById('perfStudent').value,
+                statValue: document.getElementById('perfValue').value,
+                category: document.getElementById('perfCat').value,
+                coachFeedback: document.getElementById('perfNotes').value,
+                date: new Date()
+            };
+            try {
+                const res = await fetch(`${API_BASE}/api/performance`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) { alert('Performance logged!'); closePerformanceModal(); loadCoachData(); }
+                else { alert('Failed to log performance'); }
+            } catch (err) { alert('Connection error'); }
+        }
+
+        async function submitAttendance() {
+            const btn = document.querySelector('#attModal .btn-primary');
+            const originalText = btn.innerHTML;
+            
+            const payload = {
+                userId: document.getElementById('attStudent').value,
+                status: document.getElementById('attStatus').value,
+                sessionType: document.getElementById('attType').value,
+                notes: document.getElementById('attNotes').value,
+                date: new Date()
+            };
+            
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Marking...';
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/attendance`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (res.ok) { 
+                    btn.innerHTML = '<i class="fas fa-check"></i> Success!';
+                    btn.style.background = '#10b981';
+                    setTimeout(() => {
+                        alert('Attendance marked successfully!'); 
+                        closeAttendanceModal(); 
+                        loadCoachData();
+                        btn.innerHTML = originalText;
+                        btn.style.background = '';
+                        btn.disabled = false;
+                    }, 800);
+                } else { 
+                    const errData = await res.json();
+                    alert('Error: ' + (errData.message || 'Failed to mark attendance')); 
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }
+            } catch (err) { 
+                alert('Connection error - server might be restarting.'); 
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        // Close modals on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(m => {
+            m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('active'); });
+        });
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+
+        loadCoachData();
+    </script>
+</body>
+</html>
